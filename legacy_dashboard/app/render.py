@@ -1825,6 +1825,55 @@ def m3_volume_card(ctx, cfg, eid):
         " on" if on else "", icon, E(cfg.get("name") or ctx.name(eid)), E(sub or ""), vol)
 
 
+def tidewise_card(ctx, cfg):
+    """Render custom:tidewise-card (UKHO tide sensor + optional marine/weather entities)."""
+    eid = cfg.get("ukho_entity") or cfg.get("tide_entity") or cfg.get("entity")
+    if not eid or not ctx.st(eid):
+        return '<div class="card note">%s</div>' % E(cfg.get("title") or "Tide data unavailable")
+    st = ctx.st(eid)
+    attrs = st.get("attributes") or {}
+    title = cfg.get("title") or ctx.name(eid)
+
+    def _fmt_time(ts):
+        if not ts:
+            return ""
+        s = str(ts)
+        return s[11:16] if len(s) >= 16 else s
+
+    rows = []
+    if st.get("state") not in (None, "", "unknown", "unavailable"):
+        rows.append(("Status", str(st["state"])))
+
+    nh_h = attrs.get("next_high_tide_height")
+    nh_at = _fmt_time(attrs.get("next_high_tide_at"))
+    nh_in = attrs.get("next_high_tide_in")
+    if nh_h or nh_at or nh_in:
+        parts = [p for p in (nh_h, nh_at, "in %s" % nh_in if nh_in else "") if p]
+        rows.append(("▲ High tide", " · ".join(parts)))
+
+    nl_h = attrs.get("next_low_tide_height")
+    nl_at = _fmt_time(attrs.get("next_low_tide_at"))
+    nl_in = attrs.get("next_low_tide_in")
+    if nl_h or nl_at or nl_in:
+        parts = [p for p in (nl_h, nl_at, "in %s" % nl_in if nl_in else "") if p]
+        rows.append(("▼ Low tide", " · ".join(parts)))
+
+    for key, label in (
+        ("surf_height_entity", "Wave height"),
+        ("water_temperature_entity", "Sea temp"),
+        ("weather_entity", "Weather"),
+    ):
+        oeid = cfg.get(key)
+        if oeid and ctx.st(oeid):
+            rows.append((label, ctx.val(oeid)))
+
+    body = "".join(
+        '<div class="er"><div class="er-n">%s</div><div class="er-v">%s</div></div>' % (E(k), E(v))
+        for k, v in rows
+    )
+    return '<div class="card entities"><div class="ct">%s</div>%s</div>' % (E(title), body)
+
+
 CARDS = {
     "tile": tile_card, "button": button_card, "entities": entities_card, "glance": glance_card,
     "sensor": sensor_card, "entity": entity_card, "heading": heading_card, "markdown": markdown_card,
@@ -1839,7 +1888,7 @@ CARDS = {
     "area": area_card, "history-graph": history_graph_card, "statistics-graph": statistics_graph_card,
     "statistic": statistic_card, "calendar": calendar_card, "logbook": logbook_card, "iframe": iframe_card,
     "custom:m3-chip-buttons-card": m3_chips_card, "custom:m3-heading-card": m3_heading_card,
-    "custom:m3-media-card": m3_media_card,
+    "custom:m3-media-card": m3_media_card, "custom:tidewise-card": tidewise_card,
 }
 
 
