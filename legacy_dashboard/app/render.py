@@ -1927,6 +1927,23 @@ def tidewise_card(ctx, cfg):
     )
 
 
+def shortcut_card(ctx, cfg):
+    """Render HA's `shortcut` card/badge as a clean clickable navigation button."""
+    label = cfg.get("label") or cfg.get("text") or cfg.get("name") or "Shortcut"
+    icon = ctx.icon(override=cfg.get("icon")) if cfg.get("icon") else ""
+    tap = resolve_tap(ctx, cfg, None)
+    inner = (
+        '<div style="display:-webkit-flex;display:flex;-webkit-justify-content:space-between;'
+        'justify-content:space-between;-webkit-align-items:center;align-items:center;'
+        'padding:10px 14px;">'
+        '<div style="display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;font-size:14px;font-weight:600;">'
+        '%s<span>%s</span></div>'
+        '<span style="opacity:0.6;font-size:18px;line-height:1;">›</span>'
+        '</div>' % (('<span style="margin-right:8px;opacity:0.85;">%s</span>' % icon) if icon else "", E(label))
+    )
+    return wrap_tap(ctx, tap, inner, "card")
+
+
 CARDS = {
     "tile": tile_card, "button": button_card, "entities": entities_card, "glance": glance_card,
     "sensor": sensor_card, "entity": entity_card, "heading": heading_card, "markdown": markdown_card,
@@ -1942,6 +1959,7 @@ CARDS = {
     "statistic": statistic_card, "calendar": calendar_card, "logbook": logbook_card, "iframe": iframe_card,
     "custom:m3-chip-buttons-card": m3_chips_card, "custom:m3-heading-card": m3_heading_card,
     "custom:m3-media-card": m3_media_card, "custom:tidewise-card": tidewise_card,
+    "shortcut": shortcut_card,
 }
 
 
