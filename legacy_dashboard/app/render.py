@@ -1842,21 +1842,21 @@ def tidewise_card(ctx, cfg):
 
     rows = []
     if st.get("state") not in (None, "", "unknown", "unavailable"):
-        rows.append(("Status", str(st["state"])))
+        rows.append((E("Status"), E(str(st["state"]))))
 
     nh_h = attrs.get("next_high_tide_height")
     nh_at = _fmt_time(attrs.get("next_high_tide_at"))
     nh_in = attrs.get("next_high_tide_in")
     if nh_h or nh_at or nh_in:
         parts = [p for p in (nh_h, nh_at, "in %s" % nh_in if nh_in else "") if p]
-        rows.append(("▲ High tide", " · ".join(parts)))
+        rows.append((E("▲ High tide"), E(" · ".join(parts))))
 
     nl_h = attrs.get("next_low_tide_height")
     nl_at = _fmt_time(attrs.get("next_low_tide_at"))
     nl_in = attrs.get("next_low_tide_in")
     if nl_h or nl_at or nl_in:
         parts = [p for p in (nl_h, nl_at, "in %s" % nl_in if nl_in else "") if p]
-        rows.append(("▼ Low tide", " · ".join(parts)))
+        rows.append((E("▼ Low tide"), E(" · ".join(parts))))
 
     for key, label in (
         ("surf_height_entity", "Wave height"),
@@ -1865,10 +1865,10 @@ def tidewise_card(ctx, cfg):
     ):
         oeid = cfg.get(key)
         if oeid and ctx.st(oeid):
-            rows.append((label, ctx.val(oeid)))
+            rows.append((E(label), ctx.value_html(oeid)))
 
     body = "".join(
-        '<div class="er"><div class="er-n">%s</div><div class="er-v">%s</div></div>' % (E(k), E(v))
+        '<div class="er"><div class="er-n">%s</div><div class="er-v">%s</div></div>' % (k, v)
         for k, v in rows
     )
     return '<div class="card entities"><div class="ct">%s</div>%s</div>' % (E(title), body)
