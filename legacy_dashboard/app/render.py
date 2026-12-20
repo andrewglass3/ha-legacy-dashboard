@@ -2006,6 +2006,65 @@ def energy_distribution_card(ctx, cfg):
     )
 
 
+_RSS_CACHE = {}
+
+
+def rss_news_card(ctx, cfg):
+    """Render custom:rss-news-card by fetching and caching the RSS feed server-side."""
+    import time
+    import urllib.request
+    import xml.etree.ElementTree as ET
+
+    url = cfg.get("feed_url") or cfg.get("url")
+    title = cfg.get("title") or "News"
+    max_items = int(cfg.get("max_items") or 8)
+    if not url:
+        return '<div class="card note">No RSS feed_url configured</div>'
+
+    now = time.time()
+    cached = _RSS_CACHE.get(url)
+    if cached and (now - cached[0]) < 600:
+        items = cached[1]
+    else:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "ha-legacy-dashboard/0.4"})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                data = resp.read()
+            root = ET.fromstring(data)
+            items = []
+            for el in root.findall(".//item")[:20]:
+                t = (el.findtext("title") or "").strip()
+                link = (el.findtext("link") or "").strip()
+                pub = (el.findtext("pubDate") or "").strip()
+                if t:
+                    items.append((t, link, pub))
+            _RSS_CACHE[url] = (now, items)
+        except Exception as e:
+            items = cached[1] if cached else []
+            if not items:
+                return '<div class="card note">%s: %s</div>' % (E(title), E(str(e)))
+
+    rows = []
+    for t, link, pub in items[:max_items]:
+        pub_short = pub[:16] if pub else ""
+        meta = ('<div style="font-size:11px;opacity:0.65;margin-top:2px;">%s</div>' % E(pub_short)) if pub_short else ""
+        inner = (
+            '<div style="padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.08);">'
+            '<div style="font-size:14px;font-weight:500;line-height:1.3;">%s</div>%s</div>'
+            % (E(t), meta)
+        )
+        if link:
+            rows.append('<a href="%s" target="_blank" style="color:inherit;text-decoration:none;display:block;">%s</a>' % (E(link), inner))
+        else:
+            rows.append(inner)
+
+    return (
+        '<div class="card" style="padding:12px 14px;">'
+        '<div style="font-size:16px;font-weight:600;margin-bottom:6px;">%s</div>%s</div>'
+        % (E(title), "".join(rows))
+    )
+
+
 CARDS = {
     "tile": tile_card, "button": button_card, "entities": entities_card, "glance": glance_card,
     "sensor": sensor_card, "entity": entity_card, "heading": heading_card, "markdown": markdown_card,
@@ -2022,7 +2081,7 @@ CARDS = {
     "custom:m3-chip-buttons-card": m3_chips_card, "custom:m3-heading-card": m3_heading_card,
     "custom:m3-media-card": m3_media_card, "custom:tidewise-card": tidewise_card,
     "custom:apexcharts-card": apexcharts_card, "energy-distribution": energy_distribution_card,
-    "shortcut": shortcut_card,
+    "custom:rss-news-card": rss_news_card, "shortcut": shortcut_card,
 }
 
 
