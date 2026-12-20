@@ -1975,6 +1975,37 @@ def apexcharts_card(ctx, cfg):
     })
 
 
+def energy_distribution_card(ctx, cfg):
+    """Render energy-distribution as a 4-box live power summary card."""
+    items = [
+        ("Solar", "#66bb6a", "sensor.solax_snmn3zvyur_ac_output_power"),
+        ("Grid", "#ef5350", "sensor.hypervolt_grid_power"),
+        ("House", "#ffb74d", "sensor.hypervolt_house_power"),
+        ("EV", "#4fc3f7", "sensor.hypervolt_ev_power"),
+    ]
+    cells = []
+    for label, accent, eid in items:
+        if ctx.st(eid):
+            cells.append(
+                '<td style="width:25%%;padding:0 4px;vertical-align:top;">'
+                '<div style="background:rgba(255,255,255,0.07);border-top:3px solid %s;'
+                'border-radius:8px;padding:8px 10px;text-align:center;">'
+                '<div style="font-size:11px;opacity:0.75;text-transform:uppercase;letter-spacing:0.5px;">%s</div>'
+                '<div style="font-size:18px;font-weight:700;margin-top:4px;">%s</div>'
+                '</div></td>'
+                % (accent, E(label), ctx.value_html(eid))
+            )
+    if not cells:
+        return ""
+    title = cfg.get("title") or "Energy Flow"
+    return (
+        '<div class="card" style="padding:14px 16px;">'
+        '<div style="font-size:15px;font-weight:600;margin-bottom:10px;">%s</div>'
+        '<table style="width:100%%;border-collapse:collapse;margin:0 -4px;"><tr>%s</tr></table>'
+        '</div>' % (E(title), "".join(cells))
+    )
+
+
 CARDS = {
     "tile": tile_card, "button": button_card, "entities": entities_card, "glance": glance_card,
     "sensor": sensor_card, "entity": entity_card, "heading": heading_card, "markdown": markdown_card,
@@ -1990,7 +2021,7 @@ CARDS = {
     "statistic": statistic_card, "calendar": calendar_card, "logbook": logbook_card, "iframe": iframe_card,
     "custom:m3-chip-buttons-card": m3_chips_card, "custom:m3-heading-card": m3_heading_card,
     "custom:m3-media-card": m3_media_card, "custom:tidewise-card": tidewise_card,
-    "custom:apexcharts-card": apexcharts_card,
+    "custom:apexcharts-card": apexcharts_card, "energy-distribution": energy_distribution_card,
     "shortcut": shortcut_card,
 }
 
