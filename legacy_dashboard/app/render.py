@@ -1833,6 +1833,8 @@ def tidewise_card(ctx, cfg):
     st = ctx.st(eid)
     attrs = st.get("attributes") or {}
     title = cfg.get("title") or ctx.name(eid)
+    state = str(st.get("state") or "")
+    show_state = state not in ("", "unknown", "unavailable")
 
     def _fmt_time(ts):
         if not ts:
@@ -1840,38 +1842,89 @@ def tidewise_card(ctx, cfg):
         s = str(ts)
         return s[11:16] if len(s) >= 16 else s
 
-    rows = []
-    if st.get("state") not in (None, "", "unknown", "unavailable"):
-        rows.append((E("Status"), E(str(st["state"]))))
+    # Header with optional status badge
+    sl = state.lower()
+    if "ris" in sl or "incom" in sl or "flood" in sl:
+        badge_bg, badge_fg = "rgba(0,188,212,0.22)", "#4dd0e1"
+        arrow = "↗ "
+    elif "fall" in sl or "outgo" in sl or "ebb" in sl:
+        badge_bg, badge_fg = "rgba(255,152,0,0.22)", "#ffb74d"
+        arrow = "↘ "
+    else:
+        badge_bg, badge_fg = "rgba(255,255,255,0.14)", "#ffffff"
+        arrow = ""
 
-    nh_h = attrs.get("next_high_tide_height")
-    nh_at = _fmt_time(attrs.get("next_high_tide_at"))
-    nh_in = attrs.get("next_high_tide_in")
-    if nh_h or nh_at or nh_in:
-        parts = [p for p in (nh_h, nh_at, "in %s" % nh_in if nh_in else "") if p]
-        rows.append((E("▲ High tide"), E(" · ".join(parts))))
+    badge = (
+        '<span style="background:%s;color:%s;padding:3px 10px;border-radius:12px;'
+        'font-size:12px;font-weight:600;white-space:nowrap;">%s%s</span>'
+        % (badge_bg, badge_fg, arrow, E(state))
+    ) if show_state else ""
 
-    nl_h = attrs.get("next_low_tide_height")
-    nl_at = _fmt_time(attrs.get("next_low_tide_at"))
-    nl_in = attrs.get("next_low_tide_in")
-    if nl_h or nl_at or nl_in:
-        parts = [p for p in (nl_h, nl_at, "in %s" % nl_in if nl_in else "") if p]
-        rows.append((E("▼ Low tide"), E(" · ".join(parts))))
+    header = (
+        '<div style="display:-webkit-flex;display:flex;-webkit-justify-content:space-between;'
+        'justify-content:space-between;-webkit-align-items:center;align-items:center;'
+        'margin-bottom:10px;">'
+        '<div style="font-size:17px;font-weight:600;letter-spacing:0.2px;">%s</div>%s'
+        '</div>' % (E(title), badge)
+    )
 
+    # High / Low tide 2-column strip
+    def _tide_box(label, accent, h, ts, countdown):
+        if not (h or ts or countdown):
+            return ""
+        sub_parts = [p for p in (_fmt_time(ts), "in %s" % countdown if countdown else "") if p]
+        sub = " · ".join(sub_parts)
+        return (
+            '<td style="width:50%%;padding:0 4px;vertical-align:top;">'
+            '<div style="background:rgba(255,255,255,0.07);border-left:3px solid %s;'
+            'border-radius:8px;padding:8px 10px;">'
+            '<div style="font-size:11px;opacity:0.75;text-transform:uppercase;letter-spacing:0.5px;">%s</div>'
+            '<div style="font-size:22px;font-weight:700;margin:2px 0;">%s</div>'
+            '<div style="font-size:12px;opacity:0.85;">%s</div>'
+            '</div></td>'
+            % (accent, E(label), E(h or "—"), E(sub))
+        )
+
+    high_box = _tide_box(
+        "▲ High tide", "#4fc3f7",
+        attrs.get("next_high_tide_height"),
+        attrs.get("next_high_tide_at"),
+        attrs.get("next_high_tide_in"),
+    )
+    low_box = _tide_box(
+        "▼ Low tide", "#81c784",
+        attrs.get("next_low_tide_height"),
+        attrs.get("next_low_tide_at"),
+        attrs.get("next_low_tide_in"),
+    )
+    tides_html = ""
+    if high_box or low_box:
+        tides_html = (
+            '<table style="width:100%%;border-collapse:collapse;margin:0 -4px;"><tr>%s%s</tr></table>'
+            % (high_box, low_box)
+        )
+
+    # Compact marine & weather pills
+    pills = []
     for key, label in (
-        ("surf_height_entity", "Wave height"),
-        ("water_temperature_entity", "Sea temp"),
+        ("surf_height_entity", "Waves"),
+        ("water_temperature_entity", "Sea"),
         ("weather_entity", "Weather"),
     ):
         oeid = cfg.get(key)
         if oeid and ctx.st(oeid):
-            rows.append((E(label), ctx.value_html(oeid)))
+            pills.append(
+                '<span style="display:inline-block;background:rgba(255,255,255,0.08);'
+                'border-radius:8px;padding:4px 10px;margin:8px 6px 0 0;font-size:12px;">'
+                '<span style="opacity:0.7;">%s:</span> <strong>%s</strong></span>'
+                % (E(label), ctx.value_html(oeid))
+            )
+    pills_html = ('<div>%s</div>' % "".join(pills)) if pills else ""
 
-    body = "".join(
-        '<div class="er"><div class="er-n">%s</div><div class="er-v">%s</div></div>' % (k, v)
-        for k, v in rows
+    return (
+        '<div class="card" style="padding:14px 16px;">%s%s%s</div>'
+        % (header, tides_html, pills_html)
     )
-    return '<div class="card entities"><div class="ct">%s</div>%s</div>' % (E(title), body)
 
 
 CARDS = {
