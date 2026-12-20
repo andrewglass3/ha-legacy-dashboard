@@ -967,6 +967,9 @@ def markdown_card(ctx, cfg):
         return ""
     body = re.sub(r'(<img[^>]*\ssrc=")(/[^"]*)"', lambda m: '%s%s"' % (m.group(1), E(ctx.image(html.unescape(m.group(2))))),
                   ctx.d.markdown(rendered))
+    for em, col in (("🟢", "#4caf50"), ("🟠", "#ff9800"), ("🔴", "#f44336")):
+        if em in body:
+            body = body.replace(em, '<span style="display:inline-block;width:10px;height:10px;border-radius:50%%;background:%s;vertical-align:middle;margin-right:4px;"></span>' % col)
     return '<div class="card markdown%s">%s<div class="md">%s</div></div>' % (
         " plain" if cfg.get("text_only") else "", card_title(cfg), body)
 
