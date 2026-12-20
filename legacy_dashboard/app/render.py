@@ -1944,6 +1944,37 @@ def shortcut_card(ctx, cfg):
     return wrap_tap(ctx, tap, inner, "card")
 
 
+def apexcharts_card(ctx, cfg):
+    """Render custom:apexcharts-card using the built-in history-graph SVG renderer."""
+    series = cfg.get("series") or []
+    entities = []
+    for s in series:
+        if isinstance(s, dict) and s.get("entity"):
+            ent = {"entity": s["entity"]}
+            if s.get("name"):
+                ent["name"] = s["name"]
+            entities.append(ent)
+    if not entities:
+        return '<div class="card note">custom:apexcharts-card has no series</div>'
+
+    span = str(cfg.get("graph_span") or "24h").strip().lower()
+    hours = 24
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(m|min|h|hr|d|day|w)?$", span)
+    if m:
+        val = float(m.group(1))
+        unit = (m.group(2) or "h")[0]
+        hours = val / 60.0 if unit == "m" else val * 24 if unit == "d" else val * 168 if unit == "w" else val
+
+    hdr = cfg.get("header") if isinstance(cfg.get("header"), dict) else {}
+    title = hdr.get("title") or cfg.get("title") or ""
+    return history_graph_card(ctx, {
+        "type": "history-graph",
+        "title": title,
+        "entities": entities,
+        "hours_to_show": max(1, int(round(hours))),
+    })
+
+
 CARDS = {
     "tile": tile_card, "button": button_card, "entities": entities_card, "glance": glance_card,
     "sensor": sensor_card, "entity": entity_card, "heading": heading_card, "markdown": markdown_card,
@@ -1959,6 +1990,7 @@ CARDS = {
     "statistic": statistic_card, "calendar": calendar_card, "logbook": logbook_card, "iframe": iframe_card,
     "custom:m3-chip-buttons-card": m3_chips_card, "custom:m3-heading-card": m3_heading_card,
     "custom:m3-media-card": m3_media_card, "custom:tidewise-card": tidewise_card,
+    "custom:apexcharts-card": apexcharts_card,
     "shortcut": shortcut_card,
 }
 
